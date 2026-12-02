@@ -1,0 +1,33 @@
+# AI PHOTO STUDIO - production stack: web + processing workers + Caddy (automatic HTTPS)
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes: [ "${APS_DATA_PATH:-aps_data}:/app/data" ]   # APS_DATA_PATH=/mnt/<volume>/aps to use an extra disk
+    expose: [ "8000" ]
+
+  worker:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    command: ["python", "-m", "server.worker"]
+    volumes: [ "${APS_DATA_PATH:-aps_data}:/app/data" ]
+    depends_on: [ web ]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: [ "80:80", "443:443" ]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [ web ]
+
+volumes:
+  aps_data:
+  caddy_data:
+  caddy_config:
