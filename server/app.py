@@ -164,6 +164,8 @@ def register():
     if not name:
         return err("bad_name", "Name required")
     lang = d.get("lang") if d.get("lang") in ("he", "en") else "he"
+    if not db.q1("SELECT 1 FROM users WHERE is_admin=1"):
+        return err("setup_pending", "The site is still being set up", 503)
     try:
         uid = launch.register(d.get("email", ""), name, generate_password_hash(pw), lang,
                               request.remote_addr or "", d.get("invite") or None)
@@ -231,6 +233,52 @@ def reset_password():
     except LaunchError as e:
         return err(e.code, e.message, e.status)
     return jsonify({"ok": True})
+
+
+def _setup_state():
+    if db.q1("SELECT 1 FROM users WHERE is_admin=1"):
+        return {"needed": False, "open": False}
+    row = db.q1("SELECT value FROM settings WHERE key='installed_at'")
+    installed = float(row["value"]) if row else db.now()
+    return {"needed": True, "open": db.now() - installed < config.SETUP_WINDOW_MIN * 60}
+
+
+@app.get("/api/setup")
+def setup_status():
+    return jsonify(_setup_state())
+
+
+@app.post("/api/setup")
+def setup_admin():
+    """One-time creation of the admin account on a fresh install (no shell needed).
+    Closes for good as soon as an admin exists, or when the install window expires."""
+    d = request.get_json(silent=True) or {}
+    if rate_limited("setup:" + (request.remote_addr or ""), 10, 3600):
+        return err("rate_limited", "Too many attempts", 429)
+    name = (d.get("name") or "").strip()[:80]
+    pw = d.get("password") or ""
+    if len(pw) < 12 or len(set(pw)) < 6:
+        return err("weak_password", "Admin password must be at least 12 varied characters")
+    if not name:
+        return err("bad_name", "Name required")
+    try:
+        email = launch.validate_email(d.get("email", ""))
+    except LaunchError as e:
+        return err(e.code, e.message, e.status)
+    with db.tx() as conn:
+        if conn.execute("SELECT 1 FROM users WHERE is_admin=1").fetchone():
+            return err("setup_closed", "Setup already completed", 403)
+        st = _setup_state()
+        if not st["open"]:
+            return err("setup_closed", "The setup window has closed - use: python manage.py create-admin", 403)
+        norm = launch.normalize_email(email)
+        if conn.execute("SELECT 1 FROM users WHERE email_norm=?", (norm,)).fetchone():
+            return err("email_taken", "This e-mail is already registered", 409)
+        t = db.now()
+        uid = conn.execute("""INSERT INTO users(email,email_norm,name,pw_hash,plan,lang,status,is_admin,verified_at,period_start,created_at)
+                              VALUES(?,?,?,?,'studio','he','active',1,?,?,?)""",
+                           (email, norm, name, generate_password_hash(pw), t, t, t)).lastrowid
+    return _start_session(uid)
 
 
 @app.get("/api/launch")

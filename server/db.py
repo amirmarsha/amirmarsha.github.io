@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS edit_reports (
   id INTEGER PRIMARY KEY, image_id INTEGER, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   project_id INTEGER, filename TEXT, reasons TEXT NOT NULL, comment TEXT, share_image INTEGER NOT NULL DEFAULT 0,
   style TEXT, overrides TEXT, analysis TEXT, report TEXT, status TEXT NOT NULL DEFAULT 'open', created_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS billing_events (
   id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   from_plan TEXT, to_plan TEXT, mode TEXT NOT NULL, note TEXT, created_at REAL NOT NULL);
@@ -109,6 +110,7 @@ def init():
         conn.execute("UPDATE users SET email_norm=? WHERE id=?", (normalize_email(r["email"]), r["id"]))
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_norm ON users(email_norm)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_signups_ip ON signups(ip, created_at)")
+    conn.execute("INSERT OR IGNORE INTO settings(key,value) VALUES('installed_at', ?)", (str(time.time()),))
     # seed the public launch seats (idempotent; never removes seats)
     n = conn.execute("SELECT COUNT(*) c FROM seats WHERE kind='public'").fetchone()["c"]
     for i in range(n, config.LAUNCH_SEATS):
@@ -133,7 +135,7 @@ def tx():
 def reset_for_tests():
     conn = connect()
     for t in ("jobs", "images", "projects", "style_profiles", "sessions", "email_tokens", "seats", "waitlist",
-              "outbox", "signups", "feedback", "audit_log", "billing_events", "edit_reports", "users"):
+              "outbox", "signups", "feedback", "audit_log", "billing_events", "edit_reports", "settings", "users"):
         conn.execute(f"DELETE FROM {t}")
     init()
 

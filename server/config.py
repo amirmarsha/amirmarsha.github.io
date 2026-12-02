@@ -35,5 +35,7 @@ SMTP_USER = os.environ.get("APS_SMTP_USER")
 SMTP_PASSWORD = os.environ.get("APS_SMTP_PASSWORD")
 SMTP_FROM = os.environ.get("APS_SMTP_FROM", "AI PHOTO STUDIO <no-reply@localhost>")
 SMTP_SECURITY = os.environ.get("APS_SMTP_SECURITY", "starttls")     # starttls (587) | ssl (465) | none (local testing only)
+# First-visit admin setup: open only while no admin exists, and only this many minutes after install.
+SETUP_WINDOW_MIN = int(os.environ.get("APS_SETUP_WINDOW_MIN", "180"))
 # Behind Nginx/Caddy/Cloudflare set 1 so the real client IP (X-Forwarded-For) is used for limits.
 TRUST_PROXY = os.environ.get("APS_TRUST_PROXY", "0") == "1"

@@ -257,6 +257,22 @@ async function authPage(mode) {
   };
 }
 
+/* ------------------------------------------------------------ first-time setup */
+function setupPage(open) {
+  mount(`<div class="auth"><div class="box"><h2 style="margin-top:0">${open ? t("setup_title") : t("setup_closed")}</h2>
+    ${open ? `<p class="small muted">${t("setup_sub")}</p><div id="sm"></div><form id="sf">
+      <label class="f"><span>${t("name")}</span><input class="in" name="name" required></label>
+      <label class="f"><span>${t("email")}</span><input class="in" name="email" type="email" required></label>
+      <label class="f"><span>${t("setup_pw")}</span><input class="in" name="password" type="password" minlength="12" required autocomplete="new-password"></label>
+      <button class="btn gold" style="width:100%">${t("setup_btn")}</button></form>` : ""}</div></div>`);
+  if (!open) return;
+  $("#sf").onsubmit = async e => {
+    e.preventDefault();
+    try { const r = await api("POST", "/api/setup", Object.fromEntries(new FormData(e.target))); S.user = r.user; S.csrf = r.csrf; S.setup = null; location.hash = "#/admin"; route(); }
+    catch (err) { $("#sm").innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+  };
+}
+
 /* ------------------------------------------------------------ password reset */
 function forgotPage() {
   mount(`<div class="auth"><div class="box"><h2 style="margin-top:0">${t("forgot_title")}</h2><p class="small muted">${t("forgot_sub")}</p>
@@ -810,6 +826,7 @@ async function route() {
   document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === "he" ? "rtl" : "ltr";
   document.querySelectorAll(".modal").forEach(m => m.remove());
   const full = location.hash || "#/", h = full.split("?")[0];
+  if (S.setup && S.setup.needed) return setupPage(S.setup.open);
   const priv = ["#/dashboard", "#/project/", "#/styles", "#/account", "#/admin", "#/pending"].some(p => h.startsWith(p));
   if (priv && !S.user) { location.hash = "#/login"; return; }
   if (S.user && S.user.state === "pending" && priv && h !== "#/pending" && h !== "#/account") { location.hash = "#/pending"; return; }
@@ -837,7 +854,8 @@ async function route() {
   }
 }
 (async function init() {
-  const [st, pl] = await Promise.all([api("GET", "/api/styles"), api("GET", "/api/plans"), loadLaunch()]);
+  const [st, pl, setup] = await Promise.all([api("GET", "/api/styles"), api("GET", "/api/plans"), api("GET", "/api/setup"), loadLaunch()]);
+  S.setup = setup;
   S.styles = st; S.plans = pl.plans; S.paymentsMode = pl.payments_mode; S.paidPlans = pl.paid_plans_enabled;
   try { await refreshMe(); if (S.user.lang && !localStorage.getItem("aps_lang")) S.lang = S.user.lang; } catch (e) {}
   window.addEventListener("hashchange", () => { if (location.hash !== "#how") route(); else document.getElementById("how")?.scrollIntoView({ behavior: "smooth" }); });

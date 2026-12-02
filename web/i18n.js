@@ -1,5 +1,8 @@
 window.I18N = {
 he: {
+  setup_title:"הגדרה ראשונה: יצירת חשבון המנהל", setup_sub:"המסך הזה מופיע פעם אחת בלבד. אחרי שתיצרו את חשבון המנהל הוא ייסגר לתמיד, ואז ההרשמה לצלמים תיפתח.",
+  setup_btn:"יצירת חשבון המנהל", setup_pw:"סיסמה למנהל (לפחות 12 תווים)", setup_closed:"האתר בהקמה. נסו שוב בעוד כמה דקות.",
+  e_setup_pending:"האתר עדיין בהקמה. נסו שוב בעוד כמה דקות.", e_setup_closed:"ההגדרה הראשונה כבר הושלמה.",
   beta:"BETA", beta_used:"תמונות בתקופת הבטא", beta_left:"נותרו {x} תמונות", beta_full:"הגעתם ל־1,000 התמונות של תקופת הבטא. כתבו לנו אם תרצו להמשיך לבדוק.",
   eta:"עוד כ־{m}", min_short:"דק׳", sec_short:"שנ׳", rerun_all:"עריכה מחדש של כל הפרויקט בסגנון שנבחר",
   photo_style:"סגנון לתמונה הזו", project_style:"סגנון הפרויקט",
@@ -122,6 +125,9 @@ he: {
   footer:"© AI PHOTO STUDIO · עריכה אוטומטית לצלמים",
 },
 en: {
+  setup_title:"First-time setup: create the admin account", setup_sub:"This screen appears only once. After you create the admin account it closes for good and photographer sign-up opens.",
+  setup_btn:"Create admin account", setup_pw:"Admin password (at least 12 characters)", setup_closed:"The site is being set up. Please try again in a few minutes.",
+  e_setup_pending:"The site is still being set up. Please try again in a few minutes.", e_setup_closed:"First-time setup is already complete.",
   beta:"BETA", beta_used:"Photos in the beta", beta_left:"{x} photos left", beta_full:"You've used the 1,000 beta photos. Message us if you'd like to keep testing.",
   eta:"about {m} left", min_short:"min", sec_short:"sec", rerun_all:"Re-edit the whole project in the selected style",
   photo_style:"Style for this photo", project_style:"Project style",

@@ -73,7 +73,7 @@ def test_exactly_ten_seats_with_40_simultaneous_signups(flask_app):
     assert results.count(409) == 30
     seats = db.q("SELECT seat_no, user_id FROM seats WHERE kind='public'")
     assert len(seats) == 10 and len({s["user_id"] for s in seats}) == 10 and all(s["user_id"] for s in seats)
-    assert db.q1("SELECT COUNT(*) c FROM users")["c"] == 10
+    assert db.q1("SELECT COUNT(*) c FROM users WHERE is_admin=0")["c"] == 10
     st = flask_app.test_client().get("/api/launch").json
     assert st["remaining"] == 0 and st["open"] is False
 
@@ -259,3 +259,33 @@ def test_password_reset_is_secure(flask_app):
     assert anon.post("/api/auth/reset", json={"token": tok2, "password": "another123"}).json["error"] == "bad_token"
     # tokens are stored hashed, never in clear text
     assert db.q1("SELECT COUNT(*) c FROM email_tokens WHERE token_hash=?", (tok2,))["c"] == 0
+
+
+# ------------------------------------------------------------------ first-time setup (no shell needed)
+def test_first_visit_admin_setup(flask_app):
+    db.ex("DELETE FROM users")                                   # a brand-new install: no admin yet
+    anon = C(flask_app, "10.7.0.1")
+    assert anon.req("get", "/api/setup").json == {"needed": True, "open": True}
+    r = anon.register("early@studio.test")
+    assert r.status_code == 503 and r.json["error"] == "setup_pending"     # photographers wait for setup
+    assert anon.req("post", "/api/setup", json={"name": "A", "email": "a@studio.test", "password": "short"}).json["error"] == "weak_password"
+    r = anon.req("post", "/api/setup", json={"name": "אמיר", "email": "amir@studio.test", "password": "Strong-Pass-2026!"})
+    assert r.status_code == 200 and r.json["user"]["is_admin"] is True
+    anon.csrf = r.json["csrf"]
+    assert anon.req("get", "/api/admin/overview").status_code == 200
+    # closes for good: nobody can create a second admin
+    other = C(flask_app, "10.7.0.2")
+    r = other.req("post", "/api/setup", json={"name": "X", "email": "x@studio.test", "password": "Another-Pass-2026"})
+    assert r.status_code == 403 and r.json["error"] == "setup_closed"
+    assert other.req("get", "/api/setup").json["needed"] is False
+    assert other.register("now@studio.test").status_code == 200           # sign-up opens after setup
+    assert flask_app.test_client().get("/api/launch").json["taken"] == 1    # admin took no seat
+
+
+def test_setup_window_expires(flask_app):
+    db.ex("DELETE FROM users")
+    db.ex("UPDATE settings SET value=? WHERE key='installed_at'", (str(db.now() - 4 * 3600),))
+    anon = C(flask_app, "10.7.1.1")
+    assert anon.req("get", "/api/setup").json == {"needed": True, "open": False}
+    r = anon.req("post", "/api/setup", json={"name": "late", "email": "late@studio.test", "password": "Strong-Pass-2026!"})
+    assert r.status_code == 403 and r.json["error"] == "setup_closed"
