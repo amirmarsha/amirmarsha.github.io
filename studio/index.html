@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI PHOTO STUDIO · עריכת תמונות אוטומטית לצלמים</title>
+<meta name="description" content="מעלים תיקייה, לוחצים פעם אחת ומקבלים תמונות ערוכות באיכות המקור. העריכה נעשית בדפדפן שלכם, התמונות לא עולות לשום שרת.">
+<meta name="theme-color" content="#09090a">
+<meta property="og:title" content="AI PHOTO STUDIO · עריכת תמונות אוטומטית לצלמים">
+<meta property="og:description" content="עריכה אוטומטית באיכות המקור, ישירות בדפדפן. בחינם, בלי הרשמה ובלי כרטיס אשראי.">
+<meta property="og:image" content="img/demo1-after.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d4b06a'/%3E%3Ctext x='16' y='21' font-size='12' font-family='Arial' font-weight='700' text-anchor='middle' fill='%23111'%3EAI%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#"><span class="mark">AI</span>AI PHOTO STUDIO<span class="betatag">BETA</span></a>
+  <nav class="nav" id="nav"><a href="#how">איך זה עובד</a><a href="#faq">שאלות</a><a class="btn gold sm" href="#studio" style="color:#141109">לעריכה</a></nav>
+</div></header>
+
+<div class="hero"><div class="wrap grid">
+  <div>
+    <div class="launchbar">✦ גרסת BETA חינמית לצלמים, בלי הרשמה ובלי כרטיס אשראי</div>
+    <h1 class="big">מעלים תיקייה. לוחצים פעם אחת. <em>מקבלים תמונות מוכנות למסירה.</em></h1>
+    <p class="lead">המנוע מודד כל תמונה בנפרד, חשיפה, מקור אור, גווני עור, רעש וחדות, ומחשב לה תיקון משלה. הכול קורה בתוך הדפדפן שלכם: התמונות לא עולות לשום שרת.</p>
+    <div class="row wrapf" style="margin-top:22px"><a class="btn gold lg" href="#studio">להתחיל לערוך</a><a class="btn ghost lg" href="#how">איך זה עובד</a></div>
+    <div class="stats"><div><b>10</b><span>סגנונות מקצועיים</span></div><div><b>100%</b><span>רזולוציה מקורית</span></div><div><b>0</b><span>תמונות שעולות לשרת</span></div></div>
+  </div>
+  <div><div class="ba"><img src="img/demo1-before.jpg" alt="לפני"><img class="after" src="img/demo1-after.jpg" alt="אחרי"><div class="handle"></div><span class="tag l">לפני</span><span class="tag r">אחרי</span><input type="range" min="0" max="100" value="50" aria-label="השוואה"></div></div>
+</div></div>
+
+<section id="studio" style="background:var(--bg2)"><div class="wrap">
+  <div class="ph"><div><h2 class="sec" style="margin:0">סטודיו העריכה</h2><p class="small muted" style="margin:6px 0 0">🔒 התמונות נשארות במחשב או בטלפון שלכם. שום קובץ לא נשלח לאינטרנט.</p></div></div>
+  <div class="toolbar">
+    <label class="small muted">סגנון</label>
+    <select class="in" id="style" style="width:auto;min-width:170px"></select>
+    <label class="switch small"><input type="checkbox" id="skd"><span>לדלג על כפילויות</span></label>
+    <label class="switch small"><input type="checkbox" id="skb"><span>לדלג על מטושטשות</span></label>
+    <span class="grow"></span>
+    <button class="btn ghost" id="dir" hidden title="כל תמונה ערוכה נשמרת מיד בתיקייה שתבחרו">📁 שמירה ישירה לתיקייה</button>
+    <button class="btn" id="dlz" disabled>⇩ הורדת הכול</button>
+    <button class="btn gold" id="run" disabled>✦ עריכה אוטומטית</button>
+  </div>
+  <p class="small dim" id="styledesc" style="margin:-8px 4px 14px"></p>
+  <div class="drop" id="drop"><div class="ico" style="margin:0 auto">⇪</div><b>גררו לכאן תמונות או תיקייה שלמה</b><span class="small muted">JPG, PNG ו־WEBP · בלי הגבלת כמות</span>
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn sm" id="pf">בחירת תמונות</button><button class="btn sm" id="pd">בחירת תיקייה</button></div>
+    <input type="file" id="fi" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden><input type="file" id="fd" webkitdirectory multiple hidden></div>
+  <div id="prog"></div>
+  <div class="filters" id="filters"></div>
+  <div class="igrid" id="grid"></div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <h2 class="sec">ארבעה צעדים, בלי עבודה ידנית</h2>
+  <div class="steps" style="margin-top:26px">
+    <div class="step"><h4>בוחרים סגנון</h4><p>חתונות, אירועים, פורטרט, ניו בורן ועוד.</p></div>
+    <div class="step"><h4>גוררים תיקייה</h4><p>מאות תמונות בבת אחת, ישר מהכרטיס.</p></div>
+    <div class="step"><h4>לוחצים על עריכה</h4><p>רואים התקדמות וזמן משוער לכל התמונות.</p></div>
+    <div class="step"><h4>מורידים</h4><p>באיכות המקור, או ישר לתיקייה במחשב.</p></div>
+  </div>
+  <div class="cards" style="margin-top:34px">
+    <div class="card"><div class="ico">☀</div><h3>חשיפה לפי העור</h3><p>מדידה של הסצנה ושל אזורי העור, פתיחת צללים בלי לשרוף לבנים.</p></div>
+    <div class="card"><div class="ico">◐</div><h3>איזון לבן אמיתי</h3><p>זיהוי מקור האור לפי פיקסלים ניטרליים, כדי שכוס לבנה תישאר לבנה גם על שולחן עץ.</p></div>
+    <div class="card"><div class="ico">◉</div><h3>גווני עור טבעיים</h3><p>הגנה מרוויה יתר, ריכוך אדמומיות ושמירה על מרקם, בכל גוון עור.</p></div>
+    <div class="card"><div class="ico">≋</div><h3>ניקוי רעש לפי הצורך</h3><p>הרעש נמדד בכל תמונה ומנוקה רק כשצריך.</p></div>
+    <div class="card"><div class="ico">⌕</div><h3>סינון חכם</h3><p>סימון תמונות מטושטשות, חשופות מדי וכפולות, והטובה מכל סדרה.</p></div>
+    <div class="card"><div class="ico">◆</div><h3>איכות מקורית</h3><p>אותה רזולוציה, JPEG באיכות 95 בלי הקטנת צבע, ופרטי המצלמה נשמרים.</p></div>
+  </div>
+</div></section>
+
+<section id="faq" style="background:var(--bg2)"><div class="wrap prose" style="max-width:860px">
+  <h2 class="sec">שאלות שצלמים שואלים</h2>
+  <details class="faq"><summary>זה באמת בחינם?</summary><p>כן. בלי הרשמה, בלי כרטיס אשראי ובלי התחייבות. העריכה רצה על המכשיר שלכם, כך שאין לנו עלות לכל תמונה.</p></details>
+  <details class="faq"><summary>התמונות של הלקוחות שלי עולות לאנשהו?</summary><p>לא. הקבצים נפתחים ונערכים בתוך הדפדפן, ונשמרים רק במכשיר שלכם. אף תמונה לא נשלחת לשרת.</p></details>
+  <details class="faq"><summary>זה באמת AI?</summary><p>המנוע מבוסס ראייה ממוחשבת ואלגוריתמים של עיבוד תמונה. הוא מודד כל תמונה ומחשב לה תיקון משלה. הוא לא מודל גנרטיבי: הוא לא מצייר, לא ממציא פרטים ולא משנה את התוכן.</p></details>
+  <details class="faq"><summary>אילו קבצים אפשר להעלות?</summary><p>JPG, PNG ו־WEBP. קובצי RAW, HEIC ו־TIFF עוד לא נתמכים, אז מייצאים קודם ל־JPG באיכות מלאה.</p></details>
+  <details class="faq"><summary>מה עם מחשב חלש או טלפון?</summary><p>זה עובד, רק לאט יותר. במחשב, תמונה של 24 מגה־פיקסל לוקחת בדרך כלל 10 עד 30 שניות. לעבודה על מאות תמונות מומלץ מחשב ודפדפן כרום או אדג'.</p></details>
+  <details class="faq"><summary>איך שומרים את כל התמונות?</summary><p>בכרום ובאדג' במחשב אפשר ללחוץ על "שמירה ישירה לתיקייה", וכל תמונה ערוכה נשמרת מיד במחשב. בשאר הדפדפנים מורידים הכול בקובץ ZIP.</p></details>
+</div></section>
+
+<footer><div class="wrap row between wrapf"><span>© AI PHOTO STUDIO · BETA</span><span class="dim">העריכה מתבצעת במכשיר שלכם · אין שמירת תמונות בשרת</span></div></footer>
+<script src="engine.js?v=1"></script>
+<script src="zip.js?v=1"></script>
+<script src="studio.js?v=1"></script>
+</body>
+</html>
