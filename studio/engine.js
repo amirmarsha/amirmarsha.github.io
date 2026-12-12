@@ -29,8 +29,9 @@ const PRESETS = {
 const ADJUSTABLE = { exposure_bias: [-3, 3], temperature: [-100, 100], tint: [-100, 100], contrast: [-100, 100], highlights: [-100, 100], shadows: [-100, 100], clarity: [0, 100], vibrance: [-100, 100], saturation: [-100, 100], sharpen: [0, 100], denoise: [0, 100] };
 const ADDITIVE = new Set(["exposure_bias", "temperature", "tint", "contrast", "highlights", "shadows", "vibrance", "saturation"]);
 
-function buildParams(key, overrides) {
-  const p = Object.assign({}, BASE, (PRESETS[key] || PRESETS.portrait).p);
+function buildParams(key, overrides, profile, strength) {
+  const p = Object.assign({}, BASE, profile ? {} : (PRESETS[key] || PRESETS.portrait).p);
+  if (profile) { p.style_profile = profile; p.style_strength = strength ?? 1; }
   for (const [k, v] of Object.entries(overrides || {})) {
     if (!(k in ADJUSTABLE) || v === null || v === undefined || v === "") continue;
     const [lo, hi] = ADJUSTABLE[k], x = +v;
@@ -280,6 +281,72 @@ function groupDuplicates(items, threshold = 8) {   // items: [{id, hash, score}]
   return out;
 }
 
+
+// ------------------------------------------------------------------ learned personal style
+// A photographer's look is learned from photos she already edited: the tone curve (lightness
+// quantiles), overall colour cast, colour intensity, and the tint of shadows / midtones / highlights.
+// When before+after pairs are given, the exact tone mapping between them is learned as well.
+const QS = [1, 3, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 97, 99];
+const BANDS = [[0, 0.33], [0.33, 0.66], [0.66, 1.01]];
+function labStats(planes, w, h) {
+  const P = makeProxy(planes, w, h, 512), n = P.w * P.h, [r, g, b] = P.planes;
+  const lab = [new Float32Array(n), new Float32Array(n), new Float32Array(n)];
+  for (let i = 0; i < n; i++) linToLab(s2l(r[i]), s2l(g[i]), s2l(b[i]), lab, i);
+  const L = lab[0].map(v => v / 100);
+  const q = percentiles(L, QS);
+  const bands = BANDS.map(() => ({ a: 0, b: 0, c: 0, k: 0 }));
+  let ca = 0, cb = 0, cc = 0;
+  for (let i = 0; i < n; i++) {
+    const a = lab[1][i], bb = lab[2][i], c = Math.hypot(a, bb); ca += a; cb += bb; cc += c;
+    const bi = L[i] < 0.33 ? 0 : L[i] < 0.66 ? 1 : 2, B2 = bands[bi]; B2.a += a; B2.b += bb; B2.c += c; B2.k++;
+  }
+  return { q, a: ca / n, b: cb / n, chroma: cc / n,
+           bands: bands.map(x => x.k ? { a: x.a / x.k, b: x.b / x.k, c: x.c / x.k } : { a: 0, b: 0, c: 0 }) };
+}
+function avg(list, f) { return list.reduce((s, x) => s + f(x), 0) / list.length; }
+const GRID = Array.from({ length: 21 }, (_, i) => i / 20);
+/** Learn WHAT THE PHOTOGRAPHER DOES (not what her photos contain): for every example, compare the
+ *  engine's neutral automatic correction with her finished photo, and average the tone curve and
+ *  per-tone colour change between them. examples: [{after:{planes,w,h}, before?:{planes,w,h}}] */
+function learnOne(e) {
+  const src = e.before || e.after;
+  const corrected = process(src.planes, src.w, src.h, Object.assign({}, BASE));
+  const c = labStats(corrected.planes, src.w, src.h), t = labStats(e.after.planes, e.after.w, e.after.h);
+  const xs = monotone(c.q), ys = monotone(t.q);
+  return { pair: !!e.before, curve: GRID.map(x => clamp01(interp(x, xs, ys))),
+           shifts: BANDS.map((_, k) => ({ a: t.bands[k].a - c.bands[k].a, b: t.bands[k].b - c.bands[k].b,
+                                          g: Math.max(0.5, Math.min(1.8, t.bands[k].c / Math.max(1, c.bands[k].c))) })) };
+}
+function combineStyle(parts, name) {
+  return { version: 2, name: name || "", count: parts.length, pairs: parts.filter(p => p.pair).length,
+           curve: GRID.map((_, k) => avg(parts, p => p.curve[k])),
+           bands: BANDS.map((_, k) => ({ a: avg(parts, p => p.shifts[k].a), b: avg(parts, p => p.shifts[k].b), g: Math.exp(avg(parts, p => Math.log(p.shifts[k].g))) })) };
+}
+function learnStyle(examples, name) { return combineStyle(examples.map(learnOne), name); }
+function interp(x, xs, ys) {
+  if (x <= xs[0]) return ys[0] + (x - xs[0]) * ((ys[1] - ys[0]) / Math.max(1e-6, xs[1] - xs[0]));
+  for (let i = 1; i < xs.length; i++) if (x <= xs[i]) { const t = (x - xs[i - 1]) / Math.max(1e-6, xs[i] - xs[i - 1]); return ys[i - 1] + t * (ys[i] - ys[i - 1]); }
+  const m = xs.length - 1; return ys[m] + (x - xs[m]) * ((ys[m] - ys[m - 1]) / Math.max(1e-6, xs[m] - xs[m - 1]));
+}
+function monotone(arr) { const o = arr.slice(); for (let i = 1; i < o.length; i++) o[i] = Math.max(o[i], o[i - 1] + 1e-4); return o; }
+/** Apply a learned look to an already-corrected image (L 0..1, a, b), in place. */
+function applyStyle(L, A, B, n, prof, strength, skin) {
+  if (!prof || !prof.curve || strength <= 0) return;
+  const s = Math.min(1.2, strength), curve = monotone(prof.curve);
+  const lutT = new Float32Array(1025);
+  for (let i = 0; i <= 1024; i++) { const x = i / 1024; lutT[i] = clamp01(x + s * (clamp01(interp(x, GRID, curve)) - x)); }
+  const mids = [0.165, 0.495, 0.83], bd = prof.bands;
+  for (let i = 0; i < n; i++) {
+    const l = L[i], t = l <= mids[0] ? [1, 0, 0] : l >= mids[2] ? [0, 0, 1] : l < mids[1] ? [(mids[1] - l) / (mids[1] - mids[0]), (l - mids[0]) / (mids[1] - mids[0]), 0] : [0, (mids[2] - l) / (mids[2] - mids[1]), (l - mids[1]) / (mids[2] - mids[1])];
+    let da = 0, db = 0, gg = 0;
+    for (let k = 0; k < 3; k++) { da += t[k] * bd[k].a; db += t[k] * bd[k].b; gg += t[k] * bd[k].g; }
+    const cs = s * (skin ? 1 - 0.35 * skin[i] : 1);     // a little gentler on skin
+    A[i] = A[i] * (1 + (gg - 1) * cs) + da * cs;
+    B[i] = B[i] * (1 + (gg - 1) * cs) + db * cs;
+    const f = l * 1024, j = f | 0; L[i] = j >= 1024 ? lutT[1024] : lutT[j] + (lutT[j + 1] - lutT[j]) * (f - j);
+  }
+}
+
 // ------------------------------------------------------------------ the pipeline (pipeline.py)
 const lightnessToY = L => { const L100 = L * 100; return L100 > 8 ? ((L100 + 16) / 116) ** 3 : L100 / 903.3; };
 function shoulder(x, k) { return x <= k ? x : k + (1 - k) * Math.tanh((x - k) / (1 - k)); }
@@ -408,6 +475,9 @@ function process(planes, w, h, params, a) {
     if (fade > 0) L[i] = fade + l * (1 - fade);
   }
 
+  // learned personal look (photographer's own style), before sharpening
+  if (params.style_profile) applyStyle(L, A, Bb, n, params.style_profile, params.style_strength ?? 1, skinFull);
+
   // edge-aware sharpening on lightness
   const shp = params.sharpen / 100;
   if (shp > 0.01) {
@@ -431,6 +501,6 @@ function process(planes, w, h, params, a) {
 }
 function gaussBlurLarge(src, w, h, sigma) { return sigma <= 3 ? gaussBlur(src, w, h, sigma) : bigBlur(src, w, h, sigma); }
 
-const API = { BASE, PRESETS, ADJUSTABLE, buildParams, analyze, process, assess, dhash, hamming, groupDuplicates, makeProxy };
+const API = { BASE, PRESETS, ADJUSTABLE, buildParams, analyze, process, learnStyle, learnOne, combineStyle, labStats, assess, dhash, hamming, groupDuplicates, makeProxy };
 if (typeof module !== "undefined" && module.exports) module.exports = API; else root.APSEngine = API;
 })(typeof self !== "undefined" ? self : this);

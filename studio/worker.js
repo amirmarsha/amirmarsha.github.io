@@ -1,5 +1,5 @@
 /* Processing worker: decode -> analyse -> edit -> encode, all on the photographer's device. */
-importScripts("engine.js?v=1", "jpeg.js?v=1", "zip.js?v=1");
+importScripts("engine.js?v=2", "jpeg.js?v=2", "zip.js?v=2");
 const E = self.APSEngine, J = self.APSJpeg, Z = self.APSZip;
 
 async function decode(file) {
@@ -29,9 +29,21 @@ function kindOf(file) {
   return "jpeg";
 }
 
+async function smallPlanes(file) {
+  const { bmp, w, h, data } = await decode(file); bmp.close();
+  const n = w * h, { planes } = toPlanes(data, n), P = E.makeProxy(planes, w, h, 1600);
+  return { planes: P.planes, w: P.w, h: P.h };
+}
+
 self.onmessage = async ev => {
-  const { id, type, file, style, overrides } = ev.data;
+  const { id, type, file, style, overrides, profile, strength, before } = ev.data;
   try {
+    if (type === "learn") {
+      const ex = { after: await smallPlanes(file) };
+      if (before) ex.before = await smallPlanes(before);
+      self.postMessage({ id, ok: true, type, part: E.learnOne(ex) });
+      return;
+    }
     const t0 = performance.now();
     const { bmp, w, h, data } = await decode(file);
     const n = w * h, { planes, hasAlpha } = toPlanes(data, n);
@@ -43,7 +55,7 @@ self.onmessage = async ev => {
       self.postMessage({ id, ok: true, type, w, h, flags: q.flags, score: q.score, hash, before, thumb });
       return;
     }
-    const params = E.buildParams(style, overrides);
+    const params = E.buildParams(style, overrides, profile, strength);
     const res = E.process(planes, w, h, params, a);
     const out = new Uint8ClampedArray(n * 4), [R, G, B] = res.planes;
     for (let i = 0, p = 0; i < n; i++, p += 4) {

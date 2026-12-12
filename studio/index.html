@@ -10,7 +10,7 @@
 <meta property="og:description" content="עריכה אוטומטית באיכות המקור, ישירות בדפדפן. בחינם, בלי הרשמה ובלי כרטיס אשראי.">
 <meta property="og:image" content="img/demo1-after.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d4b06a'/%3E%3Ctext x='16' y='21' font-size='12' font-family='Arial' font-weight='700' text-anchor='middle' fill='%23111'%3EAI%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=1">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -42,6 +42,22 @@
     <button class="btn gold" id="run" disabled>✦ עריכה אוטומטית</button>
   </div>
   <p class="small dim" id="styledesc" style="margin:-8px 4px 14px"></p>
+  <details class="learn" id="learn">
+    <summary>✦ ללמד את המערכת את הסגנון שלכם</summary>
+    <p class="small muted">מעלים 10 עד 30 תמונות שכבר ערכתם בעצמכם, רצוי מסוגי צילום ותאורות שונים. המערכת לומדת מהן את השפה שלכם: בהירות, קונטרסט, גוונים, וצבע הצללים והאזורים הבהירים. מאז, כל תמונה חדשה מתוקנת אוטומטית ומקבלת את המראה שלכם. הלמידה נעשית בדפדפן, והתמונות לא נשלחות לשום מקום.</p>
+    <p class="small muted"><b>לתוצאה מדויקת יותר:</b> העלו גם את אותן תמונות לפני העריכה, עם אותו שם קובץ. כך המערכת לומדת בדיוק מה אתם משנים.</p>
+    <div class="row wrapf" style="gap:10px;margin:10px 0">
+      <input class="in" id="pname" placeholder="שם הסגנון, למשל: הסגנון של אביה" style="max-width:280px">
+      <button class="btn sm" id="pa">1. התמונות הערוכות שלי</button><span class="small dim" id="pac">לא נבחרו</span>
+      <button class="btn sm ghost" id="pb">2. אותן תמונות לפני עריכה (לא חובה)</button><span class="small dim" id="pbc">לא נבחרו</span>
+      <button class="btn gold sm" id="plearn" disabled>✦ ללמוד את הסגנון</button>
+    </div>
+    <input type="file" id="fa" multiple accept=".jpg,.jpeg,.png,.webp,image/*" hidden><input type="file" id="fb" multiple accept=".jpg,.jpeg,.png,.webp,image/*" hidden>
+    <div id="lprog"></div>
+    <div id="plist"></div>
+    <div class="row wrapf small" style="gap:10px;margin-top:8px"><label class="muted">חוזק הסגנון</label><input type="range" id="pstr" min="40" max="120" value="100" dir="ltr" style="accent-color:var(--gold)"><b id="pstrv">100%</b>
+      <span class="grow"></span><button class="btn sm ghost" id="pimp">ייבוא סגנון מקובץ</button><input type="file" id="fimp" accept=".json,application/json" hidden></div>
+  </details>
   <div class="drop" id="drop"><div class="ico" style="margin:0 auto">⇪</div><b>גררו לכאן תמונות או תיקייה שלמה</b><span class="small muted">JPG, PNG ו־WEBP · בלי הגבלת כמות</span>
     <div class="row" style="justify-content:center;margin-top:14px"><button class="btn sm" id="pf">בחירת תמונות</button><button class="btn sm" id="pd">בחירת תיקייה</button></div>
     <input type="file" id="fi" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden><input type="file" id="fd" webkitdirectory multiple hidden></div>
@@ -79,8 +95,8 @@
 </div></section>
 
 <footer><div class="wrap row between wrapf"><span>© AI PHOTO STUDIO · BETA</span><span class="dim">העריכה מתבצעת במכשיר שלכם · אין שמירת תמונות בשרת</span></div></footer>
-<script src="engine.js?v=1"></script>
-<script src="zip.js?v=1"></script>
-<script src="studio.js?v=1"></script>
+<script src="engine.js?v=2"></script>
+<script src="zip.js?v=2"></script>
+<script src="studio.js?v=2"></script>
 </body>
 </html>

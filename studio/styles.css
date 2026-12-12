@@ -226,3 +226,8 @@ section[style*="text-align:center"] .seats{align-items:center}
 .rchip input:checked+span{background:var(--goldsoft);border-color:var(--gold2);color:var(--gold)}
 .rep{padding:12px 0;border-bottom:1px solid var(--line)} .rep.resolved{opacity:.5}
 .repimg{width:180px;max-width:45%;border-radius:10px;border:1px solid var(--line)}
+
+.learn{background:var(--surface);border:1px solid var(--gold2);border-radius:var(--r2);padding:6px 18px;margin-bottom:18px}
+.learn summary{cursor:pointer;padding:12px 0;font-weight:700;color:var(--gold);list-style:none}
+.learn summary::-webkit-details-marker{display:none}
+.prow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}

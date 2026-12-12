@@ -15,7 +15,7 @@ const S = { items: [], seq: 0, filter: "all", dir: null, running: false, t0: 0, 
 const POOL = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1, Math.floor((navigator.deviceMemory || 4) / 2)));
 const workers = [], queue = [], busy = new Set(), pending = new Map();
 function makeWorker() {
-  const w = new Worker("worker.js?v=1");
+  const w = new Worker("worker.js?v=2");
   w.onmessage = ev => { const cb = pending.get(ev.data.id); pending.delete(ev.data.id); busy.delete(w); cb && cb(ev.data); pump(); };
   w.onerror = ev => { console.error(ev); };
   return w;
@@ -76,7 +76,8 @@ function walk(entry) {
 function styleOf(it) { return it.style || $("#style").value; }
 async function edit(it) {
   it.status = "processing"; render();
-  const r = await job({ type: "edit", file: it.file, style: styleOf(it), overrides: it.overrides }, 1);
+  const st = styleOf(it), prof = profileFor(st);
+  const r = await job({ type: "edit", file: it.file, style: prof ? "portrait" : st, overrides: it.overrides, profile: prof, strength: (+$("#pstr").value || 100) / 100 }, 1);
   if (!r.ok) { it.status = "failed"; it.error = r.error; render(); return; }
   for (const k of ["afterUrl", "thumbAfterUrl"]) if (it[k]) URL.revokeObjectURL(it[k]);
   Object.assign(it, { status: "done", blob: r.blob, crc: r.crc, size: r.size, report: r.report, error: null });
@@ -178,7 +179,7 @@ function viewer(it) {
       <dt>איזון לבן</dt><dd><span dir="ltr">R ${r.white_balance_gains[0]} · G ${r.white_balance_gains[1]} · B ${r.white_balance_gains[2]}</span></dd>
       <dt>מדידה</dt><dd>${r.metering === "skin-weighted" ? "לפי עור" : "לפי הסצנה"}</dd><dt>ניקוי רעש</dt><dd>${r.denoise_strength || "—"}</dd><dt>זמן</dt><dd>${r.seconds} שנ׳</dd></dl>` : ""}
     ${it.error ? `<div class="msg err">${esc(it.error)}</div>` : ""}
-    <label class="f"><span>סגנון לתמונה הזו</span><select class="in" id="vst"><option value="">כמו כל התמונות</option>${Object.entries(E.PRESETS).map(([k, p]) => `<option value="${k}" ${it.style === k ? "selected" : ""}>${p.he}</option>`).join("")}</select></label>
+    <label class="f"><span>סגנון לתמונה הזו</span><select class="in" id="vst"><option value="">כמו כל התמונות</option>${styleOptions(it.style)}</select></label>
     <b class="small">התאמה ידנית</b><div style="margin-top:10px">${sliders}</div>
     <div class="row wrapf" style="margin:6px 0 14px"><button class="btn gold sm" id="re">✦ עריכה מחדש</button><button class="btn ghost sm" id="rs">איפוס</button></div>
     ${it.blob ? `<button class="btn sm" id="dl1">⇩ הורדת התמונה הערוכה</button>` : ""}
@@ -196,12 +197,56 @@ function viewer(it) {
 }
 function toast(msg) { const el = document.createElement("div"); el.className = "toast"; el.textContent = msg; document.body.appendChild(el); setTimeout(() => el.remove(), 3500); }
 
+/* ------------------------------------------------------------ learned personal styles */
+const P = { list: [], after: [], before: [] };
+try { P.list = JSON.parse(localStorage.getItem("aps_profiles") || "[]"); } catch (e) { P.list = []; }
+const saveProfiles = () => { try { localStorage.setItem("aps_profiles", JSON.stringify(P.list)); } catch (e) { toast("לא ניתן לשמור בדפדפן הזה - השתמשו בייצוא לקובץ"); } };
+function styleOptions(selected) {
+  return Object.entries(E.PRESETS).map(([k, p]) => `<option value="${k}" ${selected === k ? "selected" : ""}>${p.he}</option>`).join("")
+    + (P.list.length ? `<optgroup label="הסגנונות שלי">${P.list.map(p => `<option value="my:${p.id}" ${selected === "my:" + p.id ? "selected" : ""}>★ ${esc(p.name)}</option>`).join("")}</optgroup>` : "");
+}
+function profileFor(styleKey) { if (!styleKey || !styleKey.startsWith("my:")) return null; const p = P.list.find(x => "my:" + x.id === styleKey); return p ? p.profile : null; }
+function renderProfiles() {
+  const cur = $("#style").value;
+  $("#style").innerHTML = styleOptions(cur || "wedding"); if (cur) $("#style").value = cur;
+  $("#plist").innerHTML = P.list.map(p => `<div class="prow"><b>★ ${esc(p.name)}</b><span class="small dim">נלמד מ־${p.profile.count} תמונות${p.profile.pairs ? ` (${p.profile.pairs} זוגות לפני/אחרי)` : ""}</span><span class="grow"></span>
+    <button class="btn sm" data-use="${p.id}">שימוש</button><button class="btn sm ghost" data-exp="${p.id}">ייצוא לקובץ</button><button class="btn sm danger" data-del="${p.id}">מחיקה</button></div>`).join("");
+  document.querySelectorAll("[data-use]").forEach(b => b.onclick = () => { $("#style").value = "my:" + b.dataset.use; showDesc(); toast("הסגנון נבחר לכל התמונות"); });
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { P.list = P.list.filter(x => x.id !== b.dataset.del); saveProfiles(); renderProfiles(); });
+  document.querySelectorAll("[data-exp]").forEach(b => b.onclick = () => { const p = P.list.find(x => x.id === b.dataset.exp); download(new Blob([JSON.stringify(p, null, 1)], { type: "application/json" }), `סגנון-${p.name}.json`); });
+}
+const baseName = f => f.name.replace(/\.[^.]+$/, "").toLowerCase();
+$("#pa").onclick = () => $("#fa").click(); $("#pb").onclick = () => $("#fb").click();
+$("#fa").onchange = e => { P.after = [...e.target.files].filter(f => OK.test(f.name)); $("#pac").textContent = P.after.length ? `${P.after.length} תמונות` : "לא נבחרו"; $("#plearn").disabled = P.after.length < 3; };
+$("#fb").onchange = e => { P.before = [...e.target.files].filter(f => OK.test(f.name)); const m = P.after.filter(a => P.before.some(b => baseName(b) === baseName(a))).length; $("#pbc").textContent = `${P.before.length} תמונות · ${m} זוגות תואמים`; };
+$("#plearn").onclick = async () => {
+  const name = ($("#pname").value || "הסגנון שלי").trim().slice(0, 40), total = P.after.length;
+  if (total < 3) { toast("צריך לפחות 3 תמונות ערוכות"); return; }
+  $("#plearn").disabled = true; let done = 0;
+  const bar = () => { $("#lprog").innerHTML = `<div class="prog"><b>לומד את הסגנון… ${done} / ${total}</b><div class="bar"><i style="width:${done / total * 100}%"></i></div></div>`; }; bar();
+  const parts = await Promise.all(P.after.map(a => job({ type: "learn", file: a, before: P.before.find(b => baseName(b) === baseName(a)) || null }, 0).then(r => { done++; bar(); return r.ok ? r.part : null; })));
+  const ok = parts.filter(Boolean);
+  $("#lprog").innerHTML = ""; $("#plearn").disabled = false;
+  if (ok.length < 3) { toast("הלמידה נכשלה: נדרשות לפחות 3 תמונות תקינות"); return; }
+  const prof = E.combineStyle(ok, name), id = String(Date.now());
+  P.list.push({ id, name, profile: prof, created: Date.now() }); saveProfiles(); renderProfiles();
+  $("#style").value = "my:" + id; showDesc();
+  toast(`✓ הסגנון "${name}" נלמד מ־${ok.length} תמונות ונבחר לעריכה`);
+};
+$("#pstr").oninput = () => { $("#pstrv").textContent = $("#pstr").value + "%"; };
+$("#pimp").onclick = () => $("#fimp").click();
+$("#fimp").onchange = async e => {
+  try { const p = JSON.parse(await e.target.files[0].text()); if (!p.profile || !p.profile.curve) throw new Error();
+    p.id = String(Date.now()); P.list.push(p); saveProfiles(); renderProfiles(); toast(`✓ הסגנון "${p.name}" יובא`); }
+  catch (err) { toast("הקובץ אינו קובץ סגנון תקין"); }
+};
+
 /* ------------------------------------------------------------ wiring */
 const sel = $("#style");
-sel.innerHTML = Object.entries(E.PRESETS).map(([k, p]) => `<option value="${k}">${p.he}</option>`).join("");
-try { sel.value = localStorage.getItem("aps_style") || "wedding"; } catch (e) { sel.value = "wedding"; }
-const showDesc = () => { $("#styledesc").textContent = DESC[sel.value] || ""; try { localStorage.setItem("aps_style", sel.value); } catch (e) {} };
-sel.onchange = showDesc; showDesc();
+sel.innerHTML = styleOptions("wedding");
+try { const v = localStorage.getItem("aps_style"); if (v && [...sel.options].some(o => o.value === v)) sel.value = v; } catch (e) {}
+function showDesc() { $("#styledesc").textContent = sel.value.startsWith("my:") ? "הסגנון האישי שנלמד מהתמונות שלכם: תיקון אוטומטי, ועליו המראה שלכם" : (DESC[sel.value] || ""); try { localStorage.setItem("aps_style", sel.value); } catch (e) {} }
+sel.onchange = showDesc; renderProfiles(); showDesc();
 $("#pf").onclick = e => { e.stopPropagation(); $("#fi").click(); };
 $("#pd").onclick = e => { e.stopPropagation(); $("#fd").click(); };
 $("#drop").onclick = () => $("#fi").click();
