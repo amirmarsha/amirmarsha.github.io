@@ -45,3 +45,5 @@
 ## חינם, להורדה
 - [תיק מרצה למארגנים](https://amirmarsha.github.io/speaker-kit.html): ארבע ההרצאות של אמיר מרשה בעמוד אחד, להדפסה ולשליחה.
 - [בינה מלאכותית בבית: 7 כללים להורים](https://amirmarsha.github.io/ai-guide-parents.html): מדריך חינמי ממחנך ואבא לארבעה.
+- [ערב הורים על בינה מלאכותית: 5 שאלות לפני שמזמינים](https://amirmarsha.github.io/article-ai-parents-evening.html)
+- [יום רווחה לעובדים: למה הרצאה על כלכלת הבית עובדת](https://amirmarsha.github.io/article-wellbeing-day-finance.html)
