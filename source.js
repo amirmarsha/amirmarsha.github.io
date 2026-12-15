@@ -16,7 +16,7 @@
       var u = new URL(a.getAttribute('href'), location.href);
       var tag = ' (הגעתי מ' + NAMES[src] + ')';
       var t = u.searchParams.get('text') || 'היי אמיר';
-      if (t.indexOf(tag) === -1) { u.searchParams.set('text', t + tag); a.setAttribute('href', u.toString()); }
+      if (t.indexOf(tag) === -1) { a.setAttribute('href', u.origin + u.pathname + '?text=' + encodeURIComponent(t + tag)); }
     } catch (err) {}
   }, true);
 })();

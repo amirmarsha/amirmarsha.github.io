@@ -47,3 +47,4 @@
 - [בינה מלאכותית בבית: 7 כללים להורים](https://amirmarsha.github.io/ai-guide-parents.html): מדריך חינמי ממחנך ואבא לארבעה.
 - [ערב הורים על בינה מלאכותית: 5 שאלות לפני שמזמינים](https://amirmarsha.github.io/article-ai-parents-evening.html)
 - [יום רווחה לעובדים: למה הרצאה על כלכלת הבית עובדת](https://amirmarsha.github.io/article-wellbeing-day-finance.html)
+- [איזו הרצאה מתאימה לכם? בדיקת התאמה](https://amirmarsha.github.io/match.html): ארבע שאלות והמלצה על אחת מארבע ההרצאות.
