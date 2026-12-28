@@ -1,0 +1,26 @@
+# מודיע ל-Bing ולמנועי חיפוש נוספים (IndexNow) על עמודים שהתעדכנו, אחרי כל פרסום.
+name: IndexNow
+on:
+  push:
+    branches: [main]
+    paths: ['*.html', 'sitemap.xml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Submit sitemap URLs
+        run: |
+          sleep 120
+          python3 - <<'PY'
+          import json, re, urllib.request
+          host = 'amirmarsha.github.io'
+          key = 'ef73749cbe35d26dfdd5b0f7b4167794'
+          urls = re.findall(r'<loc>(.*?)</loc>', open('sitemap.xml', encoding='utf-8').read())
+          body = json.dumps({'host': host, 'key': key, 'keyLocation': f'https://{host}/{key}.txt', 'urlList': urls}).encode()
+          req = urllib.request.Request('https://api.indexnow.org/indexnow', body, {'Content-Type': 'application/json; charset=utf-8'})
+          print(len(urls), 'urls ->', urllib.request.urlopen(req, timeout=30).status)
+          PY
