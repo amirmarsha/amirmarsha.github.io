@@ -1,13 +1,13 @@
-# אמיר מרשה – מרצה ואיש חינוך
+# אמיר מרשה – לצמוח.
 
 האתר הרשמי: **[amirmarsha.github.io](https://amirmarsha.github.io/)**
 
-אמיר מרשה, מחנך ורכז שכבה מאשקלון, מרצה לבני נוער, למבוגרים ולצוותים חינוכיים:
+אמיר מרשה, איש חינוך, מרצה ויוצר תוכן מאשקלון.
 
-- [אמון, תקווה והצלחה](https://amirmarsha.github.io/#lectures)
-- [בינה מלאכותית והשפעתה על חיי היום־יום](https://amirmarsha.github.io/ai.html)
-- [כלכלה וניהול משק בית](https://amirmarsha.github.io/#lectures)
-- הדרך מאתיופיה לירושלים
-- שבתות סמינריוניות וימי עיון
+- [אודות](https://amirmarsha.github.io/about.html)
+- [הרצאות](https://amirmarsha.github.io/lectures.html)
+- [מאמרים](https://amirmarsha.github.io/articles.html)
+- [סרטונים לעסקים](https://amirmarsha.github.io/business.html)
+- [יצירת קשר](https://amirmarsha.github.io/contact.html)
 
-להזמנת הרצאה: 052-6543890 · [טיקטוק @amirmarsha](https://www.tiktok.com/@amirmarsha)
+[טיקטוק @amirmarsha](https://www.tiktok.com/@amirmarsha) · [אינסטגרם @amirmarsha7](https://www.instagram.com/amirmarsha7/) · 052-6543890
